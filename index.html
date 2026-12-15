@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self';">
+    <title>星際戰術遊戲大廳 // ORBITAL TACTICAL HUB</title>
+    <link rel="icon" type="image/svg+xml" href="assets/icons/tactical-emblem.svg">
+    <link rel="stylesheet" href="src/css/style.css">
+    <link rel="stylesheet" href="src/css/ui.css">
+    <link rel="stylesheet" href="src/css/effects.css">
+    <link rel="stylesheet" href="src/css/hub.css">
+</head>
+<body class="vfx-high">
+    <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+    <div id="modal-settings" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="hub-settings-title" hidden>
+        <div class="card modal-box">
+            <div class="modal-header">
+                <h3 id="hub-settings-title">系統設定選單</h3>
+                <button type="button" class="btn btn-ghost" id="btn-close-hub-settings">關閉</button>
+            </div>
+            <div class="settings-modal-body">
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-bgm-vol">音樂音量 (BGM)</label>
+                        <strong id="setting-bgm-value" class="setting-fps-badge">10 / 10</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-bgm-vol" min="0" max="10" step="1" value="10" aria-label="音樂音量 (BGM)，0 至 10 階">
+                        <div class="fps-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                    </div>
+                </div>
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-sfx-vol">音效音量 (SFX)</label>
+                        <strong id="setting-sfx-value" class="setting-fps-badge">10 / 10</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-sfx-vol" min="0" max="10" step="1" value="10" aria-label="音效音量 (SFX)，0 至 10 階">
+                        <div class="fps-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <span>視覺動態特效等級</span>
+                    <div class="switch-container active" id="setting-vfx-switch" role="switch" aria-checked="true" aria-label="高階視覺動態特效開關" tabindex="0">
+                        <span class="switch-label">一般</span>
+                        <div class="switch-track"><div class="switch-thumb"></div></div>
+                        <span class="switch-label">高階</span>
+                    </div>
+                </div>
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-fps-limit">畫面幀數上限 (FPS)</label>
+                        <strong id="setting-fps-value" class="setting-fps-badge">45 FPS</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-fps-limit" min="30" max="60" step="15" value="45" list="hub-fps-ticks" aria-label="畫面幀數上限，三階 30、45、60 FPS">
+                        <datalist id="hub-fps-ticks">
+                            <option value="30" label="30"></option>
+                            <option value="45" label="45"></option>
+                            <option value="60" label="60"></option>
+                        </datalist>
+                        <div class="fps-ticks" aria-hidden="true"><span>30</span><span>45</span><span>60</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main id="game-container" class="dialog-panel">
+        <div class="hud-top-bar">
+            <img src="assets/icons/tactical-emblem.svg" alt="" class="hud-emblem" aria-hidden="true">
+            <span class="hud-dot" aria-hidden="true"></span>
+            <span class="hud-line" aria-hidden="true"></span>
+            <span class="hud-tag">ORBITAL TACTICAL HUD // v4.0.0-pre-alpha.1</span>
+            <div class="hud-toolbar">
+                <button type="button" class="btn hud-tool-btn" id="btn-open-hub-settings">設定</button>
+            </div>
+        </div>
+
+        <section id="screen-hub-name" class="screen active" aria-labelledby="hub-login-title">
+            <h1 class="hero-title" id="hub-login-title">
+                <span>星際戰術：終端登入</span>
+            </h1>
+            <p class="subtitle">輸入一次指揮官識別代號，進入遊戲大廳後即可直接遊玩所有模式</p>
+            <div class="input-glow-wrapper">
+                <input type="text" id="hub-player-name" class="hud-input" placeholder="輸入指揮官代號 (預設: 未知指揮官)" aria-label="指揮官代號" maxlength="16" autocomplete="off" autofocus>
+            </div>
+            <div class="screen-footer center">
+                <button type="button" class="btn btn-primary" id="btn-hub-enter">進入遊戲大廳 &rarr;</button>
+            </div>
+        </section>
+
+        <section id="screen-hub-loading" class="screen" aria-labelledby="hub-loading-title" aria-live="polite">
+            <h1 class="hero-title" id="hub-loading-title">
+                <span>星際戰術：系統載入中</span>
+            </h1>
+            <p class="subtitle">正在同步 WebAssembly 戰術核心、武裝資料庫與音訊引擎...</p>
+            <div class="hub-loading-stage">
+                <div class="hub-loader-orbit" aria-hidden="true">
+                    <div class="hub-loader-ring"></div>
+                    <div class="hub-loader-ring inner"></div>
+                    <div class="hub-loader-core">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                        </svg>
+                    </div>
+                </div>
+                <div class="hub-loading-progress-wrap">
+                    <div class="hub-loading-track">
+                        <div class="hub-loading-fill" id="hub-loading-bar"></div>
+                    </div>
+                    <div class="hub-loading-meta">
+                        <span id="hub-loading-status">準備啟動載入程序...</span>
+                        <strong id="hub-loading-pct">0%</strong>
+                    </div>
+                </div>
+                <div class="hub-loading-continue" id="hub-loading-continue">點擊畫面任意處或按 Enter 進入遊戲大廳</div>
+            </div>
+        </section>
+
+        <section id="screen-hub-modes" class="screen" aria-labelledby="hub-hero-title">
+            <h1 class="hero-title" id="hub-hero-title">
+                <span>星際戰術：遊戲大廳</span>
+            </h1>
+            <p class="subtitle">選擇你要進入的作戰模式，你的代號與音效、視覺設定將自動同步</p>
+
+            <div class="hub-commander-bar">
+                <span class="hub-commander-pill">指揮官：<strong id="hub-commander-name">未知指揮官</strong></span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-hub-change-name">更換代號</button>
+            </div>
+
+            <div class="hub-badge-row" aria-hidden="true">
+                <span class="hub-chip">MODE 01 // 猜拳對決</span>
+                <span class="hub-chip">MODE 02 // 雙骰大富翁</span>
+            </div>
+
+            <div class="hub-mode-grid">
+                <a href="src/html/RPSGame.html" class="card card-interactive card-glow-cyan hub-mode-card">
+                    <div class="hub-mode-head">
+                        <span class="hub-mode-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/>
+                                <line x1="13" y1="19" x2="19" y2="13"/>
+                                <line x1="16" y1="16" x2="20" y2="20"/>
+                                <polyline points="9.5 17.5 21 6 21 3 18 3 6.5 14.5"/>
+                                <line x1="5" y1="13" x2="11" y2="19"/>
+                                <line x1="4" y1="20" x2="8" y2="16"/>
+                            </svg>
+                        </span>
+                        <div class="hub-mode-meta">
+                            <span class="hub-mode-tag">MODULE 01 // TACTICAL RPS</span>
+                            <strong class="hub-mode-title">星際戰術猜拳</strong>
+                        </div>
+                    </div>
+                    <p class="hub-mode-desc">剪刀石頭布對決！支援單機模擬與星際線上雙人對決。有60位職業與384件科技武裝可以選擇，每個職業都有不同的屬性，不同裝備也有不同的效果。</p>
+                    <div class="hub-mode-tags">
+                        <span class="hub-mode-pill">剪刀石頭布</span>
+                        <span class="hub-mode-pill">PvE / 線上 PvP</span>
+                        <span class="hub-mode-pill">職業與裝備</span>
+                    </div>
+                    <span class="hub-mode-cta">進入星際戰術猜拳 [1] &rarr;</span>
+                </a>
+
+                <a href="src/html/DiceGame.html" class="card card-interactive card-glow-purple hub-mode-card">
+                    <div class="hub-mode-head">
+                        <span class="hub-mode-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="3.5"/>
+                                <circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/>
+                                <circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/>
+                                <circle cx="12" cy="12" r="1.3" fill="currentColor"/>
+                                <circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>
+                                <circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/>
+                            </svg>
+                        </span>
+                        <div class="hub-mode-meta">
+                            <span class="hub-mode-tag">MODULE 02 // ORBITAL TWIN DICE</span>
+                            <strong class="hub-mode-title">擲雙骰對決：大富翁進階版</strong>
+                        </div>
+                    </div>
+                    <p class="hub-mode-desc">雙骰點數交鋒與豹子壓制，贏家前進對應步數並觸發 20 格循環地圖事件（機會／命運／許願池），搭配四大幸運骰子技能，率先繞滿兩圈 40 步奪冠！</p>
+                    <div class="hub-mode-tags">
+                        <span class="hub-mode-pill">20 格軌道地圖</span>
+                        <span class="hub-mode-pill">四大幸運技能</span>
+                        <span class="hub-mode-pill">兩圈 40 步制</span>
+                    </div>
+                    <span class="hub-mode-cta">進入擲雙骰對決 [2] &rarr;</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
+    <script defer src="src/js/hub.js"></script>
+</body>
+</html>
