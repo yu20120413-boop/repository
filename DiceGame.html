@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self';">
+    <title>擲雙骰對決：大富翁進階版 // ORBITAL TWIN DICE</title>
+    <link rel="icon" type="image/svg+xml" href="../../assets/icons/tactical-emblem.svg">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/ui.css">
+    <link rel="stylesheet" href="../css/effects.css">
+    <link rel="stylesheet" href="../css/dice.css">
+    <script defer src="../js/shared-utils.js"></script>
+    <script defer src="../js/audio.js"></script>
+    <script defer src="../js/ui.js"></script>
+    <script defer src="../js/dice-game.js"></script>
+</head>
+<body class="vfx-high dice-theme">
+    <canvas id="bg-particles" aria-hidden="true"></canvas>
+
+    <div id="dice-vfx-stage" class="dice-vfx-stage" aria-hidden="true">
+        <div class="dice-vfx-layer dice-double-layer">
+            <div class="dice-jackpot-ring"></div>
+            <div class="dice-jackpot-ring delay"></div>
+            <div class="dice-jackpot-banner">
+                <span class="dice-banner-sub">ORBITAL TWIN-DICE // JACKPOT</span>
+                <strong class="dice-banner-title">豹子雙星壓制</strong>
+            </div>
+        </div>
+        <div class="dice-vfx-layer dice-chance-layer">
+            <div class="dice-warp-streak s1"></div>
+            <div class="dice-warp-streak s2"></div>
+            <div class="dice-warp-streak s3"></div>
+        </div>
+        <div class="dice-vfx-layer dice-fate-layer">
+            <div class="dice-fate-ripple"></div>
+        </div>
+        <div class="dice-vfx-layer dice-skill-layer">
+            <div class="dice-skill-aurora"></div>
+        </div>
+    </div>
+
+    <div id="hud-toast" class="hud-toast" role="alert" aria-live="assertive" hidden>
+        <span id="hud-toast-text"></span>
+    </div>
+
+    <div id="modal-settings" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="dice-settings-title" hidden>
+        <div class="card modal-box">
+            <div class="modal-header">
+                <h3 id="dice-settings-title">系統設定選單</h3>
+                <button type="button" class="btn btn-ghost" data-action="close-settings">關閉</button>
+            </div>
+            <div class="settings-modal-body">
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-bgm-vol">音樂音量 (BGM)</label>
+                        <strong id="setting-bgm-value" class="setting-fps-badge">10 / 10</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-bgm-vol" min="0" max="10" step="1" value="10" aria-label="音樂音量 (BGM)，0 至 10 階">
+                        <div class="fps-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                    </div>
+                </div>
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-sfx-vol">音效音量 (SFX)</label>
+                        <strong id="setting-sfx-value" class="setting-fps-badge">10 / 10</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-sfx-vol" min="0" max="10" step="1" value="10" aria-label="音效音量 (SFX)，0 至 10 階">
+                        <div class="fps-ticks" aria-hidden="true"><span>0</span><span>5</span><span>10</span></div>
+                    </div>
+                </div>
+                <div class="setting-row">
+                    <span>視覺動態特效等級</span>
+                    <div class="switch-container active" id="setting-vfx-switch" data-action="toggle-vfx" role="switch" aria-checked="true" aria-label="高階視覺動態特效開關" tabindex="0">
+                        <span class="switch-label">一般</span>
+                        <div class="switch-track"><div class="switch-thumb"></div></div>
+                        <span class="switch-label">高階</span>
+                    </div>
+                </div>
+                <div class="setting-row setting-fps-row">
+                    <div class="setting-label-group">
+                        <label for="setting-fps-limit">畫面幀數上限 (FPS)</label>
+                        <strong id="setting-fps-value" class="setting-fps-badge">45 FPS</strong>
+                    </div>
+                    <div class="fps-slider-wrap">
+                        <input type="range" id="setting-fps-limit" min="30" max="60" step="15" value="45" list="dice-fps-ticks" aria-label="畫面幀數上限，三階 30、45、60 FPS">
+                        <datalist id="dice-fps-ticks">
+                            <option value="30" label="30"></option>
+                            <option value="45" label="45"></option>
+                            <option value="60" label="60"></option>
+                        </datalist>
+                        <div class="fps-ticks" aria-hidden="true"><span>30</span><span>45</span><span>60</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main id="game-container" class="dialog-panel">
+        <div class="hud-top-bar">
+            <img src="../../assets/icons/tactical-emblem.svg" alt="" class="hud-emblem" aria-hidden="true">
+            <span class="hud-dot" aria-hidden="true"></span>
+            <span class="hud-line" aria-hidden="true"></span>
+            <span class="hud-tag">ORBITAL TACTICAL HUD // v4.0.0-pre-alpha.1</span>
+            <div class="hud-toolbar">
+                <a href="../../index.html#modes" class="btn hud-tool-btn hud-link-btn">大廳</a>
+                <button type="button" class="btn hud-tool-btn" data-action="open-settings">設定</button>
+            </div>
+        </div>
+        <div id="fx-flash-layer" class="fx-flash-layer" aria-hidden="true"></div>
+
+        <section id="screen-dice-battle" class="screen active" aria-label="雙骰對決主畫面">
+            <div class="dice-status-bar">
+                <span class="telemetry-pill">ORBITAL TWIN-DICE // 20 格 × 2 圈</span>
+                <div id="dice-active-buffs" class="dice-active-buffs">
+                    <span>目前無生效技能</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="restart-dice">重新開始</button>
+            </div>
+
+            <div class="card scoreboard">
+                <div class="combatant-panel player-panel">
+                    <h3 id="dp-name" class="combatant-name">玩家</h3>
+                    <div id="dp-lap" class="class-eq-badge"><span class="badge-pill">第 1 圈 · 位置 0</span></div>
+                    <div class="score" id="dp-steps">0</div>
+                    <div class="win-progress-track">
+                        <div class="win-progress-fill player-fill" id="dp-progress" style="transform: scaleX(0);"></div>
+                    </div>
+                </div>
+                <div class="vs-badge">
+                    <div class="vs-text">VS</div>
+                    <span class="target-badge">目標: 40 步</span>
+                </div>
+                <div class="combatant-panel enemy-panel">
+                    <h3 class="combatant-name">軌道電腦 AI</h3>
+                    <div id="dc-lap" class="class-eq-badge"><span class="badge-pill">第 1 圈 · 位置 0</span></div>
+                    <div class="score" id="dc-steps">0</div>
+                    <div class="win-progress-track">
+                        <div class="win-progress-fill enemy-fill" id="dc-progress" style="transform: scaleX(0);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card orbital-board-wrap">
+                <div class="orbital-board-header">
+                    <span>軌道循環地圖（共 20 格，繞滿 2 圈即 40 步獲勝）</span>
+                    <div class="orbital-board-legend">
+                        <span><i class="legend-dot player"></i>玩家</span>
+                        <span><i class="legend-dot ai"></i>電腦</span>
+                    </div>
+                </div>
+                <div id="orbital-board-grid" class="orbital-board-grid" aria-label="20 格軌道地圖"></div>
+            </div>
+
+            <div class="battle-arena dice-arena" id="dice-arena">
+                <div class="dice-side player-side">
+                    <div class="dice-pair">
+                        <div class="die-box" id="p-die-1" aria-label="玩家第一顆骰子"></div>
+                        <div class="die-box" id="p-die-2" aria-label="玩家第二顆骰子"></div>
+                    </div>
+                    <div id="p-roll-sum" class="dice-sum-badge">等待擲骰</div>
+                </div>
+
+                <div class="dice-center-outcome">
+                    <span id="dice-round-label" class="dice-round-tag">第 1 回合</span>
+                    <span id="dice-vs-result" class="dice-vs-pill">READY</span>
+                </div>
+
+                <div class="dice-side enemy-side">
+                    <div class="dice-pair">
+                        <div class="die-box" id="c-die-1" aria-label="電腦第一顆骰子"></div>
+                        <div class="die-box" id="c-die-2" aria-label="電腦第二顆骰子"></div>
+                    </div>
+                    <div id="c-roll-sum" class="dice-sum-badge">等待擲骰</div>
+                </div>
+                <div id="dice-arena-callout" class="dice-arena-callout" aria-hidden="true"></div>
+            </div>
+
+            <div class="dice-skills-panel">
+                <div class="dice-skills-title">
+                    <span>幸運骰子技能（可於擲骰前點選 1 項發動，再點一次可取消）</span>
+                    <span id="selected-skill-hint">目前：不使用技能</span>
+                </div>
+                <div class="dice-skills-grid">
+                    <button type="button" class="skill-card-btn sk-purple" id="skill-btn-1" data-action="select-skill" data-skill="1">
+                        <div class="skill-head-row"><span>[1] 魔法紫</span><span class="skill-count-pill" id="skill-cnt-1">剩 1 次</span></div>
+                        <span class="skill-desc-text">1 顆保證 6 點，持續 3 回合</span>
+                    </button>
+                    <button type="button" class="skill-card-btn sk-blue" id="skill-btn-2" data-action="select-skill" data-skill="2">
+                        <div class="skill-head-row"><span>[2] 星空藍</span><span class="skill-count-pill" id="skill-cnt-2">剩 1 次</span></div>
+                        <span class="skill-desc-text">保證擲出豹子，持續 1 回合</span>
+                    </button>
+                    <button type="button" class="skill-card-btn sk-red" id="skill-btn-3" data-action="select-skill" data-skill="3">
+                        <div class="skill-head-row"><span>[3] 勇氣紅</span><span class="skill-count-pill" id="skill-cnt-3">剩 1 次</span></div>
+                        <span class="skill-desc-text">抵銷電腦獲勝無法前進，持續 1 回合</span>
+                    </button>
+                    <button type="button" class="skill-card-btn sk-gold" id="skill-btn-4" data-action="select-skill" data-skill="4">
+                        <div class="skill-head-row"><span>[4] 幸運金</span><span class="skill-count-pill" id="skill-cnt-4">剩 1 次</span></div>
+                        <span class="skill-desc-text">電腦遇豹子強制重骰，持續 3 回合</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="dice-controls-row">
+                <button type="button" id="btn-roll-dice" class="btn btn-primary btn-roll-dice" data-action="roll-dice">擲出雙骰 [Space]</button>
+            </div>
+
+            <div class="battle-bottom-grid">
+                <div id="dice-log" class="card battle-log" role="log" aria-live="polite"></div>
+            </div>
+        </section>
+
+        <section id="screen-dice-result" class="screen" aria-labelledby="dice-result-title">
+            <h1 id="dice-result-title" class="result-title">對局結束</h1>
+            <p id="dice-result-desc" class="result-desc"></p>
+            <div class="screen-footer center">
+                <button type="button" class="btn btn-primary btn-lg" data-action="restart-dice">再來一局</button>
+                <a href="../../index.html#modes" class="btn btn-ghost btn-lg">返回遊戲大廳</a>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

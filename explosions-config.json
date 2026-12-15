@@ -1,0 +1,6 @@
+{
+  "attack": { "count": 18, "colorType": 3, "shake": false },
+  "overloaded": { "count": 36, "colorType": 2, "shake": true },
+  "energy": { "count": 24, "colorType": 0, "shake": false },
+  "quantum": { "count": 32, "colorType": 1, "shake": false }
+}
